@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Toán Học Diệu Kỳ - Lớp 2</title>
+    
+    <!-- Tailwind CSS (Giao diện) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Quicksand (Phông chữ tròn, dễ thương) -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons (Icon hoạt hình) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Canvas Confetti (Hiệu ứng pháo hoa) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#FF9F1C',    // Cam
+                        secondary: '#2EC4B6',  // Xanh ngọc
+                        accent: '#FFBF69',     // Vàng nhạt
+                        danger: '#EF476F',     // Hồng đỏ
+                        dark: '#011627'        // Xanh đậm
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        'pop': 'pop 0.3s ease-out forwards'
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        },
+                        pop: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232ec4b6' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 4px solid #fff;
+        }
+        .btn-game {
+            transition: all 0.1s;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.1);
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-blue-50 h-screen flex flex-col items-center justify-center overflow-hidden select-none text-dark">
+
+    <div class="w-full max-w-lg p-4 h-full flex flex-col justify-center">
+        
+        <!-- CARD CONTAINER -->
+        <div class="glass-panel rounded-3xl shadow-2xl overflow-hidden relative min-h-[600px] flex flex-col">
+            
+            <!-- HEADER (Luôn hiện trừ màn hình start) -->
+            <div id="game-header" class="hidden bg-secondary p-4 text-white flex justify-between items-center z-10">
+                <div class="flex items-center gap-2">
+                    <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-primary font-bold shadow-sm">
+                        <i class="ph-fill ph-star text-xl"></i>
+                    </div>
+                    <span class="text-xl font-bold" id="score-display">0</span>
+                </div>
+                <div class="w-1/2 bg-teal-700 rounded-full h-3 mx-2">
+                    <div id="progress-bar" class="bg-yellow-300 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="text-sm font-bold opacity-90">Câu <span id="current-q-display">1</span>/10</div>
+            </div>
+
+            <!-- SCREENS -->
+            <div class="flex-1 relative">
+                
+                <!-- 1. START SCREEN -->
+                <div id="screen-start" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-20 bg-white">
+                    <div class="w-32 h-32 bg-orange-100 rounded-full flex items-center justify-center mb-6 animate-bounce-slow">
+                        <i class="ph-fill ph-cat text-6xl text-primary"></i>
+                    </div>
+                    <h1 class="text-4xl font-bold text-primary mb-8">Toán Học Diệu Kỳ</h1>
+                    
+                    <button onclick="app.startGame()" class="btn-game w-full bg-primary hover:bg-orange-500 text-white text-2xl font-bold py-4 rounded-2xl flex items-center justify-center gap-3">
+                        <i class="ph-bold ph-play"></i> Bắt Đầu
+                    </button>
+                    
+                    <div class="mt-8 flex gap-4 text-sm text-gray-400">
+                        <span class="flex items-center gap-1"><i class="ph-fill ph-check-circle"></i> Cộng trừ</span>
+                        <span class="flex items-center gap-1"><i class="ph-fill ph-shapes"></i> Hình học</span>
+                        <span class="flex items-center gap-1"><i class="ph-fill ph-clock"></i> Thời gian</span>
+                    </div>
+                </div>
+
+                <!-- 2. GAMEPLAY SCREEN -->
+                <div id="screen-play" class="hidden absolute inset-0 flex flex-col p-6 overflow-y-auto">
+                    <!-- Mascot & Speech Bubble -->
+                    <div class="flex items-end mb-6 mt-2">
+                        <div class="relative group cursor-pointer" onclick="app.petMascot()">
+                            <i id="mascot-icon" class="ph-fill ph-cat text-6xl text-primary drop-shadow-lg transition-transform hover:scale-110"></i>
+                            <!-- Trái tim bay lên khi click vào mèo -->
+                            <div id="heart-anim" class="hidden absolute -top-4 left-4 text-red-500 animate-ping">❤️</div>
+                        </div>
+                        <div class="ml-4 bg-blue-100 p-4 rounded-2xl rounded-bl-none relative flex-1 border-2 border-blue-200">
+                            <p id="question-hint" class="text-blue-800 font-semibold text-sm leading-tight">Mimi đang suy nghĩ...</p>
+                        </div>
+                    </div>
+
+                    <!-- Question Content -->
+                    <div class="bg-white border-2 border-dashed border-gray-200 rounded-2xl p-6 mb-6 flex flex-col items-center justify-center min-h-[160px] shadow-sm relative overflow-hidden">
+                        <!-- Visual representation (optional) -->
+                        <div id="question-visual" class="mb-4 text-6xl text-secondary hidden"></div>
+                        <h2 id="question-text" class="text-3xl font-bold text-center text-gray-700 relative z-10">25 + 14 = ?</h2>
+                        <div class="absolute -bottom-10 -right-10 text-9xl text-gray-100 rotate-12 z-0">?</div>
+                    </div>
+
+                    <!-- Options Grid -->
+                    <div id="options-grid" class="grid grid-cols-2 gap-4 mt-auto">
+                        <!-- Buttons generated by JS -->
+                    </div>
+
+                    <!-- Feedback Overlay (Hiển thị khi trả lời) -->
+                    <div id="feedback-overlay" class="hidden absolute inset-0 bg-white/95 z-30 flex flex-col items-center justify-center animate-pop">
+                        <i id="fb-icon" class="ph-fill ph-check-circle text-8xl text-green-500 mb-4"></i>
+                        <h3 id="fb-title" class="text-3xl font-bold text-green-600 mb-2">Chính xác!</h3>
+                        <p id="fb-text" class="text-gray-500 px-8 text-center mb-8 text-lg font-medium">Bạn làm tốt lắm</p>
+                        <button onclick="app.nextQuestion()" class="btn-game bg-secondary text-white px-8 py-3 rounded-xl font-bold text-xl flex items-center gap-2 shadow-lg shadow-teal-200">
+                            Tiếp tục <i class="ph-bold ph-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. RESULT SCREEN -->
+                <div id="screen-result" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-white z-20">
+                    <div class="mb-6 relative">
+                        <div class="absolute inset-0 bg-yellow-200 rounded-full blur-xl opacity-50 animate-pulse"></div>
+                        <i class="ph-fill ph-trophy text-8xl text-yellow-500 relative z-10 drop-shadow-md"></i>
+                    </div>
+                    
+                    <h2 class="text-3xl font-bold text-primary mb-2">Hoàn Thành!</h2>
+                    <p class="text-gray-500 mb-6">Bạn đã thu thập được:</p>
+                    
+                    <div class="bg-blue-50 rounded-2xl p-6 w-full mb-8 border-2 border-blue-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-gray-600 font-bold">Điểm số</span>
+                            <span class="text-2xl font-bold text-secondary" id="final-score">0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600 font-bold">Danh hiệu</span>
+                            <span class="text-lg font-bold text-primary" id="final-badge">---</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4 w-full">
+                        <button onclick="location.reload()" class="btn-game flex-1 bg-gray-200 text-gray-600 py-3 rounded-xl font-bold">Thoát</button>
+                        <button onclick="app.restartGame()" class="btn-game flex-1 bg-primary text-white py-3 rounded-xl font-bold shadow-lg shadow-orange-200">Chơi Lại</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. SOUND SYSTEM ---
+        class SoundController {
+            constructor() {
+                this.ctx = null;
+                this.initialized = false;
+            }
+            init() {
+                if (!this.initialized) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                        this.initialized = true;
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            playTone(freq, type, duration) {
+                if (!this.initialized) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + duration);
+            }
+            playCorrect() { this.playTone(600, 'sine', 0.1); setTimeout(() => this.playTone(800, 'sine', 0.2), 100); }
+            playWrong() { this.playTone(150, 'sawtooth', 0.4); }
+            playWin() { 
+                [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.3), i*100)); 
+            }
+        }
+
+        // --- 2. QUESTION GENERATOR ENGINE (Tạo 300 câu hỏi) ---
+        const QuestionFactory = {
+            utils: {
+                rand: (min, max) => Math.floor(Math.random() * (max - min + 1)) + min,
+                randItem: (arr) => arr[Math.floor(Math.random() * arr.length)],
+                shuffle: (arr) => arr.sort(() => Math.random() - 0.5)
+            },
+
+            // Loại 1: Cộng trừ cơ bản (Lớp 2: Phạm vi 100)
+            genMath() {
+                const type = Math.random() > 0.5 ? '+' : '-';
+                let a, b, ans, qStr;
+                
+                if (type === '+') {
+                    a = this.utils.rand(1, 80);
+                    b = this.utils.rand(1, 99 - a); // Đảm bảo < 100
+                    ans = a + b;
+                    qStr = `${a} + ${b} = ?`;
+                } else {
+                    a = this.utils.rand(10, 99);
+                    b = this.utils.rand(1, a);
+                    ans = a - b;
+                    qStr = `${a} - ${b} = ?`;
+                }
+
+                // Tạo đáp án sai thông minh (lệch 1, lệch 10)
+                let opts = new Set([ans]);
+                while(opts.size < 4) {
+                    let fake = ans + this.utils.randItem([-10, -1, 1, 2, 10]);
+                    if(fake >= 0 && fake < 200) opts.add(fake);
+                }
+                
+                return { 
+                    type: 'math', q: qStr, a: Array.from(opts).indexOf(ans), 
+                    opts: Array.from(opts), hint: type === '+' ? "Con hãy cộng hàng đơn vị trước nhé." : "Con hãy trừ hàng đơn vị trước nhé.", visual: null 
+                };
+            },
+
+            // Loại 2: Tìm số còn thiếu (x + 5 = 10)
+            genMissing() {
+                const a = this.utils.rand(5, 50);
+                const b = this.utils.rand(1, 40);
+                const sum = a + b;
+                const qStr = `? + ${b} = ${sum}`;
+                const ans = a;
+                
+                let opts = new Set([ans]);
+                while(opts.size < 4) opts.add(ans + this.utils.randItem([-1, 1, 2, 10]));
+
+                return {
+                    type: 'logic', q: qStr, a: Array.from(opts).indexOf(ans),
+                    opts: Array.from(opts), hint: "Muốn tìm số hạng chưa biết, ta lấy Tổng trừ số hạng đã biết.", visual: 'ph-puzzle-piece'
+                };
+            },
+
+            // Loại 3: So sánh ( > < = )
+            genCompare() {
+                const a = this.utils.rand(10, 99);
+                let b = a;
+                const diff = this.utils.randItem([-10, -1, 0, 1, 10]); // Tạo số gần giống
+                b = a + diff;
+                
+                let ansText, correctIdx;
+                if (a > b) { ansText = "Lớn hơn"; correctIdx = 0; }
+                else if (a < b) { ansText = "Bé hơn"; correctIdx = 1; }
+                else { ansText = "Bằng nhau"; correctIdx = 2; }
+
+                return {
+                    type: 'compare', q: `${a} ... ${b}`, a: correctIdx,
+                    opts: ["Lớn hơn", "Bé hơn", "Bằng nhau", "Không biết"],
+                    hint: "Hãy so sánh chữ số hàng chục trước nhé.", visual: 'ph-scales'
+                };
+            },
+
+            // Loại 4: Toán đố (Template)
+            genWordProblem() {
+                const names = ["Lan", "Minh", "Mimi", "Hùng", "Mai"];
+                const items = ["viên kẹo", "quả táo", "bông hoa", "cái bút"];
+                const name = this.utils.randItem(names);
+                const item = this.utils.randItem(items);
+                
+                const type = Math.random() > 0.5 ? 'add' : 'sub';
+                let qStr, ans;
+
+                if (type === 'add') {
+                    const n1 = this.utils.rand(5, 20);
+                    const n2 = this.utils.rand(5, 20);
+                    ans = n1 + n2;
+                    qStr = `${name} có ${n1} ${item}, mẹ cho thêm ${n2} ${item}. Hỏi ${name} có tất cả bao nhiêu?`;
+                } else {
+                    const n1 = this.utils.rand(15, 40);
+                    const n2 = this.utils.rand(1, 10);
+                    ans = n1 - n2;
+                    qStr = `${name} có ${n1} ${item}, cho bạn ${n2} ${item}. Hỏi ${name} còn lại bao nhiêu?`;
+                }
+
+                let opts = new Set([ans]);
+                while(opts.size < 4) opts.add(ans + this.utils.randItem([-1, 1, 2, 5]));
+
+                return {
+                    type: 'word', q: qStr, a: Array.from(opts).indexOf(ans),
+                    opts: Array.from(opts), hint: type === 'add' ? "Mẹ cho thêm là phép tính Cộng." : "Cho bạn bớt đi là phép tính Trừ.", visual: type === 'add' ? 'ph-gift' : 'ph-hand-heart'
+                };
+            },
+
+            // Ngân hàng tĩnh (Hình học, thời gian, đặc biệt)
+            staticBank: [
+                { q: "Hình nào có 3 cạnh?", opts: ["Hình tròn", "Hình vuông", "Hình tam giác", "Chữ nhật"], a: 2, visual: "ph-triangle", hint: "Tam giác có 3 cạnh." },
+                { q: "1 tuần lễ có mấy ngày?", opts: ["5 ngày", "6 ngày", "7 ngày", "10 ngày"], a: 2, visual: "ph-calendar", hint: "Thứ Hai đến Chủ Nhật là bao nhiêu ngày nhỉ?" },
+                { q: "Đồng hồ chỉ 2 giờ. 1 tiếng nữa là mấy giờ?", opts: ["1 giờ", "3 giờ", "4 giờ", "5 giờ"], a: 1, visual: "ph-clock", hint: "2 cộng 1 bằng mấy?" },
+                { q: "Số liền sau của 19 là?", opts: ["18", "20", "21", "10"], a: 1, visual: null, hint: "Đếm thêm 1 đơn vị vào 19." },
+                { q: "Số tròn chục lớn nhất có 2 chữ số?", opts: ["99", "90", "100", "80"], a: 1, visual: null, hint: "Số tròn chục tận cùng là 0." },
+                { q: "Cái bảng lớp học hình gì?", opts: ["Hình tròn", "Chữ nhật", "Tam giác", "Vuông"], a: 1, visual: "ph-chalkboard", hint: "Nó có 2 cạnh dài và 2 cạnh ngắn." },
+                { q: "Bàn tay em có mấy ngón?", opts: ["5", "10", "2", "4"], a: 0, visual: "ph-hand", hint: "Đếm ngón tay nào!" },
+                { q: "30 cm + 20 cm = ?", opts: ["50", "50 cm", "10 cm", "60 cm"], a: 1, visual: "ph-ruler", hint: "Nhớ phải có đơn vị cm nhé." }
+            ],
+
+            // HÀM CHÍNH: Tạo 300 câu hỏi
+            generateBank() {
+                let bank = [];
+                // 1. Thêm hết câu hỏi tĩnh
+                bank = bank.concat(this.staticBank);
+                
+                // 2. Tạo thêm câu hỏi động cho đủ 300
+                while(bank.length < 300) {
+                    const r = Math.random();
+                    if(r < 0.4) bank.push(this.genMath());          // 40% Cộng trừ
+                    else if(r < 0.6) bank.push(this.genCompare());  // 20% So sánh
+                    else if(r < 0.8) bank.push(this.genMissing());  // 20% Tìm ẩn số
+                    else bank.push(this.genWordProblem());          // 20% Toán đố
+                }
+                
+                return bank;
+            }
+        };
+
+        // --- 3. GAME LOGIC ---
+        class GameApp {
+            constructor() {
+                this.score = 0;
+                this.currentQIndex = 0;
+                this.gameQuestions = [];
+                this.fullBank = [];
+                this.soundController = new SoundController();
+                
+                this.screens = {
+                    start: document.getElementById('screen-start'),
+                    play: document.getElementById('screen-play'),
+                    result: document.getElementById('screen-result')
+                };
+
+                // Init Question Bank immediately (300 câu)
+                this.fullBank = QuestionFactory.generateBank();
+                console.log(`Đã tạo ${this.fullBank.length} câu hỏi.`);
+            }
+
+            // Shuffle Helper
+            shuffleArray(array) {
+                // Tạo bản sao để không xáo trộn ngân hàng gốc vĩnh viễn
+                let arr = [...array]; 
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            startGame() {
+                this.soundController.init();
+                this.score = 0;
+                this.currentQIndex = 0;
+                
+                // LOGIC CHỌN ĐỀ THI:
+                // 1. Xáo trộn toàn bộ 300 câu
+                const shuffledBank = this.shuffleArray(this.fullBank);
+                // 2. Lấy 10 câu đầu tiên
+                this.gameQuestions = shuffledBank.slice(0, 10);
+                
+                this.switchScreen('play');
+                document.getElementById('game-header').classList.remove('hidden');
+                this.loadQuestion();
+            }
+
+            switchScreen(name) {
+                Object.values(this.screens).forEach(el => el.classList.add('hidden'));
+                this.screens[name].classList.remove('hidden');
+                if(name === 'play') this.updateMascot('normal');
+            }
+
+            updateMascot(mood) {
+                const icon = document.getElementById('mascot-icon');
+                // Reset basic classes
+                icon.className = 'text-6xl text-primary drop-shadow-lg transition-transform hover:scale-110 ph-fill';
+                
+                if(mood === 'happy') {
+                    icon.classList.add('ph-smiley', 'text-green-500', 'animate-bounce');
+                } else if (mood === 'sad') {
+                    icon.classList.add('ph-smiley-sad', 'text-danger', 'animate-shake');
+                } else {
+                    icon.classList.add('ph-cat');
+                }
+            }
+
+            petMascot() {
+                const heart = document.getElementById('heart-anim');
+                heart.classList.remove('hidden');
+                setTimeout(() => heart.classList.add('hidden'), 500);
+            }
+
+            loadQuestion() {
+                if(this.currentQIndex >= this.gameQuestions.length) {
+                    this.endGame();
+                    return;
+                }
+
+                const q = this.gameQuestions[this.currentQIndex];
+                
+                // Update Progress
+                document.getElementById('current-q-display').textContent = this.currentQIndex + 1;
+                document.getElementById('progress-bar').style.width = `${((this.currentQIndex) / 10) * 100}%`;
+                
+                // Update Content
+                document.getElementById('question-text').textContent = q.q;
+                document.getElementById('question-hint').textContent = "Chọn đáp án đúng nào!";
+                
+                const visEl = document.getElementById('question-visual');
+                if(q.visual) {
+                    visEl.className = `mb-4 text-6xl text-secondary block ph-fill ${q.visual}`;
+                } else {
+                    visEl.className = 'hidden';
+                }
+
+                // Render Options
+                const grid = document.getElementById('options-grid');
+                grid.innerHTML = '';
+                
+                q.opts.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-game bg-white border-2 border-secondary/20 text-secondary hover:bg-blue-50 py-4 rounded-xl text-xl font-bold active:scale-95 break-words';
+                    btn.textContent = opt;
+                    btn.onclick = () => this.checkAnswer(idx, q.a, btn);
+                    grid.appendChild(btn);
+                });
+
+                document.getElementById('feedback-overlay').classList.add('hidden');
+                this.updateMascot('normal');
+            }
+
+            checkAnswer(selectedIdx, correctIdx, btnEl) {
+                const q = this.gameQuestions[this.currentQIndex];
+                const isCorrect = selectedIdx === correctIdx;
+                
+                const overlay = document.getElementById('feedback-overlay');
+                const fbIcon = document.getElementById('fb-icon');
+                const fbTitle = document.getElementById('fb-title');
+                const fbText = document.getElementById('fb-text');
+
+                overlay.classList.remove('hidden');
+                
+                if (isCorrect) {
+                    this.score += 10;
+                    document.getElementById('score-display').textContent = this.score;
+                    this.soundController.playCorrect();
+                    this.updateMascot('happy');
+                    
+                    fbIcon.className = "ph-fill ph-check-circle text-8xl text-green-500 mb-4";
+                    fbTitle.textContent = "Chính xác!";
+                    fbTitle.className = "text-3xl font-bold text-green-600 mb-2";
+                    fbText.textContent = "Bạn thật thông minh!";
+                    
+                    confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+
+                } else {
+                    this.soundController.playWrong();
+                    this.updateMascot('sad');
+                    
+                    fbIcon.className = "ph-fill ph-x-circle text-8xl text-danger mb-4";
+                    fbTitle.textContent = "Tiếc quá!";
+                    fbTitle.className = "text-3xl font-bold text-danger mb-2";
+                    fbText.textContent = `Đáp án đúng là: ${q.opts[correctIdx]}.\n${q.hint}`;
+                }
+            }
+
+            nextQuestion() {
+                this.currentQIndex++;
+                this.loadQuestion();
+            }
+
+            endGame() {
+                this.switchScreen('result');
+                document.getElementById('game-header').classList.add('hidden');
+                document.getElementById('final-score').textContent = this.score;
+                this.soundController.playWin();
+
+                let badge = "Học Viên Nhí";
+                if(this.score >= 100) badge = "🏅 Thiên Tài Toán Học";
+                else if(this.score >= 80) badge = "🥈 Siêu Tốc Độ";
+                else if(this.score >= 50) badge = "🥉 Bé Thông Minh";
+
+                document.getElementById('final-badge').textContent = badge;
+
+                let end = Date.now() + 3000;
+                (function frame() {
+                    confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+                    confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+                    if (Date.now() < end) requestAnimationFrame(frame);
+                }());
+            }
+
+            restartGame() {
+                this.startGame();
+            }
+        }
+
+        // Initialize App
+        const app = new GameApp();
+    </script>
+</body>
+</html>
